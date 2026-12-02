@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -49,22 +49,39 @@ import Intro from './pages/Acentia/intro';
 import Goods from './pages/Acentia/goods';
 import Record from './pages/Acentia/Record';
 
+const Ausum = lazy(() => import('./pages/Ausum'));
+
 function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="App">
-          <Header />
-          <div className="content">
-            <Content />
-          </div>
-          <FeedbackWidget />
-          <Footer />
-        </div>
+        <Shell />
       </Router>
     </AuthProvider>
   );
 }
+
+// /ausum 은 헤더·푸터 없이 화면 전체를 쓰는 공개 페이지
+const Shell = () => {
+  const location = useLocation();
+  if (location.pathname.replace(/\/+$/, '') === '/ausum') {
+    return (
+      <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#0b8f8c' }} />}>
+        <Ausum />
+      </Suspense>
+    );
+  }
+  return (
+    <div className="App">
+      <Header />
+      <div className="content">
+        <Content />
+      </div>
+      <FeedbackWidget />
+      <Footer />
+    </div>
+  );
+};
 
 const Content = () => {
   const location = useLocation();

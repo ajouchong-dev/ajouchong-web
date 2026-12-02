@@ -1,0 +1,49 @@
+html.ausum-page,
+html.ausum-page body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #0b8f8c;
+}
+
+.ausum {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    background: #0b8f8c;
+}
+
+.ausum iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.ausum-wait {
+    height: 100%;
+    display: grid;
+    place-content: center;
+    gap: 14px;
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+}
+
+.ausum-wait p {
+    margin: 0;
+}
+
+.ausum-wait button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 99px;
+    background: #fff;
+    color: #04302f;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
