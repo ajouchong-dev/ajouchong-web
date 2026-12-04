@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FileText, Handshake, Link2, Megaphone, MessageSquare, Package, Sparkles } from "lucide-react";
+import { FileText, Handshake, Link2, Megaphone, KeyRound, MessageSquare, Package, Sparkles } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import PromotionManager from "./PromotionManager";
 import RentalManager from "./RentalManager";
@@ -9,6 +9,7 @@ import LinkHubManager from "./LinkHubManager";
 import ProceedingManager from "./ProceedingManager";
 import NoticeManager from "./NoticeManager";
 import RecordViewer from "./RecordViewer";
+import HandoverViewer from "./HandoverViewer";
 import "./styles.css";
 
 const SECTIONS = [
@@ -19,6 +20,7 @@ const SECTIONS = [
     { id: "linkhub", label: "링크허브", icon: Link2, Component: LinkHubManager },
     { id: "feedback", label: "피드백", icon: MessageSquare, Component: FeedbackManager },
     { id: "record", label: "성과", icon: Sparkles, Component: RecordViewer },
+    { id: "handover", label: "개발 인수인계", icon: KeyRound, Component: HandoverViewer },
 ];
 
 const sectionFromHash = (hash) => {

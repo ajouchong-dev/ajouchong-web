@@ -1,0 +1,208 @@
+/* 개발 인수인계 탭. 엘리베이터 문은 방 페이지(#lift)와 같은 모양이어야 이어 보인다 */
+.handover-card {
+    position: relative;
+    width: 100%;
+    min-height: clamp(240px, 34vw, 380px);
+    padding: clamp(24px, 4vw, 44px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    border: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    color: #fff;
+    text-align: left;
+    background: #16346b;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.handover-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px #16346b40;
+}
+
+.handover-card:focus-visible {
+    outline: 3px solid #e0a72e;
+    outline-offset: 3px;
+}
+
+.handover-card-doors {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+}
+
+.handover-card-doors i {
+    flex: 1;
+    background: repeating-linear-gradient(90deg, #c9ced6 0 2px, #dfe3e9 2px 9px);
+    opacity: 0.14;
+    transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.handover-card-doors i:first-child {
+    border-right: 2px solid #ffffff40;
+}
+
+.handover-card:hover .handover-card-doors i:first-child {
+    transform: translateX(-6%);
+}
+
+.handover-card:hover .handover-card-doors i:last-child {
+    transform: translateX(6%);
+}
+
+.handover-card-ind,
+.handover-lift-ind {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: #111826;
+    color: #ff9b3d;
+    font: 800 22px/1 ui-monospace, Consolas, monospace;
+    white-space: nowrap;
+}
+
+.handover-card-ind em,
+.handover-lift-ind em {
+    font-style: normal;
+    font-size: 13px;
+    color: #9aa6bb;
+    font-family: inherit;
+}
+
+.handover-card-ar {
+    display: inline-block;
+    animation: handover-ar 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes handover-ar {
+    from {
+        transform: translateY(3px);
+        opacity: 0.4;
+    }
+    to {
+        transform: translateY(-3px);
+        opacity: 1;
+    }
+}
+
+.handover-card-text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.handover-card-title {
+    font-size: clamp(30px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+}
+
+.handover-card-sub {
+    color: #c9d6ee;
+    font-size: 15px;
+}
+
+.handover-card-open {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 99px;
+    background: #e0a72e;
+    color: #16346b;
+    font-weight: 800;
+}
+
+.handover-note {
+    margin-top: 12px;
+    color: #5b6372;
+    font-size: 14px;
+}
+
+.handover-viewer {
+    background: #c9ced6;
+}
+
+/* 관리자 화면 위로 닫히는 바깥 문. 화면 전체를 덮은 채 안쪽 문으로 넘긴다 */
+.handover-lift {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.handover-lift-door {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.1%;
+    background: repeating-linear-gradient(90deg, #c9ced6 0 2px, #dfe3e9 2px 9px);
+    box-shadow: inset 0 0 0 1px #9aa2ae;
+    animation: handover-close 0.7s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.handover-lift-door.is-left {
+    left: 0;
+    --from: -100%;
+}
+
+.handover-lift-door.is-left::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #7b8391;
+}
+
+.handover-lift-door.is-right {
+    right: 0;
+    --from: 100%;
+}
+
+@keyframes handover-close {
+    from {
+        transform: translateX(var(--from));
+    }
+    to {
+        transform: none;
+    }
+}
+
+.handover-lift-ind {
+    top: 5%;
+    font-size: clamp(18px, 2.4vw, 30px);
+    animation: handover-fade 0.4s 0.5s both;
+}
+
+@keyframes handover-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .handover-card,
+    .handover-card-doors i {
+        transition: none;
+    }
+    .handover-lift-door,
+    .handover-card-ar {
+        animation: none;
+    }
+}
