@@ -39,8 +39,12 @@ const allDivisions = [
     ],
     desc: "교내 학사·행정 정책 기획 및 재정 관리·구매 업무 진행",
     members: [
-      "치토, 대기중",
-      
+      "권태완",
+      "임혜빈",
+      "조승현",
+      "권도희",
+      "곽유나",
+      "전예린",
     ],
   },
   {
@@ -61,7 +65,12 @@ const allDivisions = [
     ],
     desc: "교외 기관, 사업체와의 제휴 및 협력 진행",
     members: [
-      "치토, 대기중",
+      "오윤석",
+      "이효주",
+      "염지윤",
+      "김민서",
+      "임명묵",
+      "박채린",
     ],
   },
   {
@@ -88,7 +97,11 @@ const allDivisions = [
     ],
     desc: "학내 문화행사 기획 및 총괄",
     members: [
-      "치토, 대기중",
+      "정예찬",
+      "김주찬",
+      "송승우",
+      "이준무",
+      "이세진",
     ],
   },
   {
@@ -109,7 +122,11 @@ const allDivisions = [
     ],
     desc: "학생 편의 및 혜택 제공을 위한 복지사업 진행",
     members: [
-      "치토, 대기중",
+      "김규민",
+      "채수현",
+      "강승완",
+      "이인영",
+      "고나연",
     ],
   },
   {
@@ -130,7 +147,11 @@ const allDivisions = [
     ],
     desc: "다양한 앱·웹 기반의 소통 채널 운영 및 데이터베이스 시스템 개발",
     members: [
-      "치토, 대기중",
+      "김하은",
+      "서예원",
+      "이형선",
+      "임도윤",
+      "이연수",
     ],
   },
   {
@@ -152,7 +173,11 @@ const allDivisions = [
     ],
     desc: "총학생회 인스타그램 게시물 및 축제 & 사업 홍보물 제작 및 총괄",
     members: [
-      "치토, 대기중",
+      "박윤서",
+      "김정우",
+      "양승훈",
+      "이아준",
+      "박선영",
     ],
   },
   {
@@ -179,7 +204,11 @@ const allDivisions = [
     ],
     desc: "국 연계 사업 연결 및 조정",
     members: [
-      "치토, 대기중",       
+      "이성호",
+      "김나윤",
+      "이윤아",
+      "손준영",
+      "박소하",
     ],
   },
 ];
@@ -335,8 +364,6 @@ const Organization = () => {
       </div>
 
       <div className="introduction-note org-note">
-        <p>제45대 총학생회 AU:SUM 조직도 임시 반영 중입니다.</p>
-        <p>세부 직책 및 국원 정보는 추후 업데이트됩니다.</p>
         <a href="/introduction/history" target="_blank" rel="noopener noreferrer">
           역대 학생회 소개 바로가기
           <ArrowUpRight size={16} aria-hidden="true" />
