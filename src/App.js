@@ -64,7 +64,7 @@ function App() {
 // /ausum 은 헤더·푸터 없이 화면 전체를 쓰는 공개 페이지
 const Shell = () => {
   const location = useLocation();
-  if (location.pathname.replace(/\/+$/, '') === '/ausum') {
+  if (/^\/ausum(\/film)?\/*$/.test(location.pathname)) {
     return (
       <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#0b8f8c' }} />}>
         <Ausum />
