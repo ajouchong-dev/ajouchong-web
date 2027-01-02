@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import Login from '../../pages/Auth/Login/login';
 import './Header.css';
 import { ChevronDown, ArrowUpRight, UserRound } from 'lucide-react';
+import { CONTACT_FORM_URL } from '../../constants/contactForm';
 
 const NAVIGATION_MENUS = {
     introduction: {
@@ -29,7 +30,7 @@ const NAVIGATION_MENUS = {
         items: [
             { label: 'Q&A', path: '/communication/qna' },
             { label: '100인 안건 상정제', path: '/communication/require' },
-            { label: '통합 소통 창구', path: 'https://docs.google.com/forms/d/e/1FAIpQLSfAtCkQTXki8tjigTkU_-WeSas8_DuGsiv9kTMno_AQQSBmKA/viewform', external: true }
+            { label: '통합 소통 창구', path: CONTACT_FORM_URL, external: true }
         ]
     },
     resources: {

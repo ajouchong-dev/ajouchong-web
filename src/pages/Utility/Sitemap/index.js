@@ -2,6 +2,7 @@ import './styles.css';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { CONTACT_FORM_URL } from '../../../constants/contactForm';
 
 const Sitemap = () => {
     const sitemapData = [
@@ -29,7 +30,7 @@ const Sitemap = () => {
             items: [
                 { name: 'Q&A', path: '/communication/qna' },
                 { name: '100인 안건 상정제', path: '/communication/require' },
-                { name: '통합 소통 창구', path: 'https://forms.gle/V1hH3Gf5uyuC7CVp6' }
+                { name: '통합 소통 창구', path: CONTACT_FORM_URL }
             ]
         },
         {
