@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { ArrowUpRight } from 'lucide-react';
+import { contactLinks } from './contactLinks';
 import './style.css';
 
 const apiClient = axios.create({
@@ -46,7 +47,7 @@ const LinkHub = () => {
                 linksData = response.data.data;
             }
 
-            setLinks(linksData);
+            setLinks(contactLinks(linksData));
         } catch (err) {
             setLinks([]);
         } finally {

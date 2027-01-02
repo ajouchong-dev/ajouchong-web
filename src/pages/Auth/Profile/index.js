@@ -1,27 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ArrowRight, LogIn, LogOut, UserRound } from "lucide-react";
-import { useAuth } from "../../../contexts/AuthContext";
+import { googleClientId, useAuth } from "../../../contexts/AuthContext";
+import Login from "../Login/login";
 import "../styles.css";
 
 const Profile = () => {
-    const [isLoading, setIsLoading] = useState(true);
     const navigate = useNavigate();
-    const { auth, useGoogleAuth, handleLogout } = useAuth();
+    const { auth, handleLogout } = useAuth();
 
-    const signInWithGoogle = useGoogleAuth(navigate);
-
-    useEffect(() => {
-        // 이미 인증된 상태이고 사용자 정보가 있으면 로딩 완료
-        if (auth.isAuthenticated && auth.user) {
-            setIsLoading(false);
-            return;
-        }
-
-        setIsLoading(false);
-    }, [auth.isAuthenticated, auth.user]);
-
-    if (isLoading) {
+    if (auth.loading) {
         return (
             <div className="context">
                 <p className="loading-text">로딩 중...</p>
@@ -92,14 +80,16 @@ const Profile = () => {
                 <UserRound size={22} />
             </span>
             <h2 className="profile-signin-title">로그인이 필요한 서비스입니다.</h2>
-            <p className="profile-signin-text">Google 계정으로 로그인하면 내 정보를 확인할 수 있습니다.</p>
+            <p className="profile-signin-text">
+                {googleClientId
+                    ? "아주대학교 Google 계정(@ajou.ac.kr)으로 로그인해 주세요."
+                    : "이 환경에서는 Google 로그인을 사용할 수 없습니다."}
+            </p>
             <div className="profile-actions">
-                <div className="login-container">
-                    <button className="auth-button login-button" onClick={signInWithGoogle}>
-                        <LogIn size={16} aria-hidden="true" />
-                        Google 계정으로 로그인
-                    </button>
-                </div>
+                <Login>
+                    <LogIn size={16} aria-hidden="true" />
+                    Google 계정으로 로그인
+                </Login>
             </div>
         </section>
     );

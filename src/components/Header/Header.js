@@ -294,7 +294,7 @@ const Header = () => {
 
                 <div className="site-mobile-foot">
                     <div className="site-mobile-login">
-                        <Login />
+                        <Login onSignedIn={closeAll} />
                     </div>
                     <div className="site-mobile-links">
                         {UPPER_LINKS_RIGHT.map((link) => (

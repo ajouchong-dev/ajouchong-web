@@ -1,26 +1,26 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { googleLogout, useGoogleLogin } from "@react-oauth/google";
+import { googleLogout } from "@react-oauth/google";
 import Cookies from "js-cookie";
 import axios from "axios";
 
 const apiClient = axios.create({
-    baseURL: process.env.REACT_APP_API_URL || 'https://api.ajouchong.com'
+    baseURL: process.env.REACT_APP_API_URL || 'https://api.ajouchong.com',
+    timeout: 15000
 });
 
 const AuthContext = createContext();
 
+export const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID?.trim();
 const GOOGLE_API_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
 
 export const AuthProvider = ({ children }) => {
-    const [auth, setAuth] = useState(() => {
-        const token = localStorage.getItem("jwtToken");
-        const user = localStorage.getItem("user");
-        return {
-            isAuthenticated: !!token,
-            token,
-            user: user ? JSON.parse(user) : null,
-            loading: true,
-        };
+    const [loginError, setLoginError] = useState("");
+    const [signingIn, setSigningIn] = useState(false);
+    const [auth, setAuth] = useState({
+        isAuthenticated: false,
+        token: null,
+        user: null,
+        loading: true,
     });
 
     const clearCookies = () => {
@@ -46,39 +46,37 @@ export const AuthProvider = ({ children }) => {
 
     const fetchGoogleUserInfo = async (accessToken) => {
         const response = await axios.get(GOOGLE_API_URL, {
+            timeout: 15000,
             headers: { Authorization: `Bearer ${accessToken}` },
         });
         return response.data;
     };
 
-    const handleLoginSuccess = async (tokenResponse, navigate) => {
-        try {        
-            const userInfo = await fetchGoogleUserInfo(tokenResponse.access_token);
-            const refreshToken = Cookies.get("refreshToken") || null;
-            const backendData = await authenticateWithBackend(tokenResponse.access_token, refreshToken);
-            
-            const { data } = backendData;
-            const jwtToken = data.jwtToken;
-            const backendMember = data.member;
+    const signIn = async (accessToken) => {
+        setSigningIn(true);
+        setLoginError("");
+        try {
+            if (!accessToken) throw new Error();
+            const userInfo = await fetchGoogleUserInfo(accessToken);
+            if (!userInfo?.email?.toLowerCase().endsWith("@ajou.ac.kr")) {
+                setLoginError("아주대학교 Google 계정(@ajou.ac.kr)을 선택해 주세요.");
+                return false;
+            }
+            const result = await authenticateWithBackend(accessToken, Cookies.get("refreshToken") || null);
+            const { jwtToken, member } = result?.data || {};
+            if (result?.code !== 1 || !jwtToken) throw new Error();
 
-            if (jwtToken) {
-                const loginUser = {
-                    name: backendMember?.name || userInfo?.name,
-                    email: backendMember?.email || userInfo?.email,
-                    role: backendMember?.role || null,
-                };
-                login(jwtToken, loginUser);
-                if (navigate) navigate("/profile");
-            } else {
-                console.error("JWT가 존재하지 않습니다.");
-            }
-        } catch (error) {
-            if (error.response?.status === 401) {
-                console.error("JWT 만료됨 - 로그아웃 처리");
-                handleLogout(navigate);
-            } else {
-                console.error("Login Error:", error);
-            }
+            login(jwtToken, {
+                name: member?.name || userInfo.name,
+                email: member?.email || userInfo.email,
+                role: member?.role || null,
+            });
+            return true;
+        } catch {
+            setLoginError("로그인을 완료하지 못했습니다. 네트워크 연결과 학교 계정을 확인한 뒤 다시 시도해 주세요.");
+            return false;
+        } finally {
+            setSigningIn(false);
         }
     };
 
@@ -87,8 +85,8 @@ export const AuthProvider = ({ children }) => {
             await apiClient.post('/api/login/auth/logout', {}, {
                 withCredentials: true
             });
-        } catch (error) {
-            console.error("Backend logout error:", error);
+        } catch {
+            setLoginError("서버 로그아웃을 확인하지 못했습니다. 이 브라우저의 로그인 정보는 삭제했습니다.");
         } finally {
             googleLogout();
             clearCookies();
@@ -97,9 +95,10 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const fetchUser = useCallback(async (token) => {
+    const fetchUser = useCallback(async (token, signal) => {
         try {
             const response = await apiClient.get('/api/login/auth/info', {
+                signal,
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json"
@@ -107,26 +106,29 @@ export const AuthProvider = ({ children }) => {
                 withCredentials: true
             });
 
-            if (response.data.code === 1 && response.data.data) {                    
+            if (signal.aborted) return;
+            if (response.data.code === 1 && response.data.data) {
                 localStorage.setItem("user", JSON.stringify(response.data.data));
-                setAuth((prev) => ({
-                    ...prev,
+                setAuth({
+                    isAuthenticated: true,
+                    token,
                     user: response.data.data,
                     loading: false,
-                }));
+                });
             } else {
                 throw new Error("유저 정보를 불러올 수 없습니다.");
             }
-        } catch (error) {
-            console.error("Error fetching user:", error);
-            logout();
+        } catch {
+            if (!signal.aborted) logout();
         }
     }, []);
 
     useEffect(() => {
         const token = localStorage.getItem("jwtToken");
         if (token) {
-            fetchUser(token);
+            const controller = new AbortController();
+            fetchUser(token, controller.signal);
+            return () => controller.abort();
         } else {
             setAuth((prev) => ({
                 ...prev,
@@ -147,27 +149,18 @@ export const AuthProvider = ({ children }) => {
         setAuth({ isAuthenticated: false, token: null, user: null, loading: false });
     };
 
-    const useGoogleAuth = (navigate) => {
-        return useGoogleLogin({
-            onSuccess: (tokenResponse) => handleLoginSuccess(tokenResponse, navigate),
-            onError: (error) => console.error("Login Failed:", error),
-            scope: "https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile",
-            access_type: "offline",
-            prompt: "consent",
-            hosted_domain: "ajou.ac.kr",
-        });
-    };
-
     return (
-        <AuthContext.Provider value={{ 
-            auth, 
-            login, 
-            logout, 
-            handleLogout, 
-            useGoogleAuth,
-            clearCookies 
+        <AuthContext.Provider value={{
+            auth, login, logout, handleLogout, clearCookies,
+            signIn, signingIn, setLoginError,
         }}>
             {children}
+            {loginError && (
+                <div className="auth-notice" role="alert">
+                    <span>{loginError}</span>
+                    <button type="button" onClick={() => setLoginError("")}>닫기</button>
+                </div>
+            )}
         </AuthContext.Provider>
     );
 };
