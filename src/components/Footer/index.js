@@ -30,8 +30,8 @@ const Footer = () => {
         <footer className="footer">
             <div className="footer-inner">
                 <div className="footer-brand">
-                    <p className="footer-wordmark">AU:SUM</p>
-                    <p className="footer-tagline">아주대학교 제45대 총학생회</p>
+                    <p className="footer-wordmark">A:HOPE</p>
+                    <p className="footer-tagline">아주대학교 제46대 총학생회 아홉</p>
                 </div>
 
                 <nav className="footer-nav" aria-label="하단 메뉴">

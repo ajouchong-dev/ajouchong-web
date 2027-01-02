@@ -1,25 +1,20 @@
 {
-  "short_name": "AU:SUM",
-  "name": "아주대학교 제45대 총학생회 AU:SUM",
+  "short_name": "A:HOPE",
+  "name": "아주대학교 제46대 총학생회 아홉 A:HOPE",
   "icons": [
     {
-      "src": "images/logos/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "images/logos/logo192.png",
+      "src": "images/logos/ahope-192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "images/logos/logo512.png",
+      "src": "images/logos/ahope-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#a7c898",
+  "theme_color": "#703c8c",
   "background_color": "#ffffff"
 }
