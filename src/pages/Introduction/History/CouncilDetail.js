@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, FileText, X, ZoomIn } from 'lucide-react';
+import Greeting2026 from './Greeting2026';
 import './style.css';
 
 const councilData = {
@@ -244,6 +245,12 @@ const CouncilDetail = () => {
                     </div>
                     {renderPromiseLink()}
                 </header>
+                {year === '2026' && (
+                    <details className="council-greeting">
+                        <summary>제45대 회장단 인사말</summary>
+                        <Greeting2026 />
+                    </details>
+                )}
                 {renderImageGallery()}
                 {renderBackButton()}
             </div>

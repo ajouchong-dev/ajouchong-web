@@ -192,6 +192,22 @@
     word-break: keep-all;
 }
 
+.council-greeting {
+    margin-bottom: 28px;
+    border-top: 1px solid var(--line);
+}
+
+.council-greeting summary {
+    padding-block: 16px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.council-greeting .about-letter {
+    margin: 12px auto 36px;
+}
+
 .council-gallery {
     display: grid;
     border-top: 1px solid var(--line);

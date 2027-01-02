@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
     Bell, FileText, HeartHandshake, MapPinned, MessageSquare, Sparkles,
-    ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight
+    ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Package, Pause, Play, Radio
 } from 'lucide-react';
 import './styles.css';
 
@@ -13,18 +13,17 @@ const apiClient = axios.create({
 
 const pickNoticeId = (notice) => notice?.nPost_id ?? notice?.npost_id ?? notice?.id ?? null;
 
-// 원본(장당 10MB 이상)을 1920px로 줄인 사본. 원본은 /images/banner 에 그대로 있다.
-const SLIDER_IMAGES = [
-    "/images/banner/web/main_7.jpg",
-    "/images/banner/web/spring_1.jpg",
-    "/images/banner/web/spring_2.jpg",
-    "/images/banner/web/acentia_1.jpg",
-    "/images/banner/web/acentia_2.jpg",
-    "/images/banner/web/acentia_3.jpg",
+const AHOPE_LOGO = '/images/logos/ahope-512.png';
+const PHOTOS = [
+    ['main_7', '기마상이 있는 아주대학교 캠퍼스'],
+    ['spring_1', '벚꽃 너머로 보이는 운동장'],
+    ['spring_2', '노천극장을 채운 아주대 학생들'],
+    ['acentia_1', '대동제 깃발이 걸린 캠퍼스 가로수길'],
+    ['acentia_2', '대동제 ACENTIA 야외 무대'],
+    ['acentia_3', '대동제 무대에서 바라본 관객석'],
 ];
 
 const SLIDE_INTERVAL = 7000;
-const NOTICE_FALLBACK_IMAGE = '/images/main/achim_square.jpeg';
 const AGENDA_GOAL = 100;
 
 const QUICK_LINKS = [
@@ -63,379 +62,255 @@ const CountUp = ({ value }) => {
     return <>{display}</>;
 };
 
-const Main = () => {
-    const [notices, setNotices] = useState([]);
-    const [noticesLoaded, setNoticesLoaded] = useState(false);
-    const [rentalItems, setRentalItems] = useState(null);
-    const [agendas, setAgendas] = useState(null);
+const CampusPhotos = () => {
     const [slide, setSlide] = useState(0);
-    const [isSliderPaused, setIsSliderPaused] = useState(false);
-    const heroRef = useRef(null);
-    const touchStartX = useRef(null);
-    const navigate = useNavigate();
-
-    const formatNoticeData = (notice) => ({
-        id: pickNoticeId(notice),
-        title: notice.npTitle,
-        content: notice.npContent,
-        image: notice.imageUrls && notice.imageUrls.length > 0
-            ? notice.imageUrls[0]
-            : NOTICE_FALLBACK_IMAGE,
-        date: new Date(notice.npCreateTime).toLocaleDateString(),
-    });
-
-    const fetchNotices = useCallback(async () => {
-        try {
-            const response = await apiClient.get('/api/notice');
-
-            if (response.data.code === 1 && Array.isArray(response.data.data)) {
-                const sortedNotices = response.data.data
-                    .sort((a, b) => new Date(b.npCreateTime) - new Date(a.npCreateTime))
-                    .slice(0, 4);
-
-                const formattedNotices = sortedNotices
-                    .map(formatNoticeData)
-                    .filter((notice) => notice.id !== null);
-                setNotices(formattedNotices);
-            } else {
-                console.error('Error fetching notices:', response.data.message);
-            }
-        } catch (error) {
-            console.error('API request error:', error);
-        } finally {
-            setNoticesLoaded(true);
-        }
-    }, []);
-
-    // "지금 총학" 현황용. 실패하면 해당 칸은 숫자 없이 안내 문구만 보여준다.
-    const fetchLiveStatus = useCallback(async () => {
-        const [rentalResult, agendaResult] = await Promise.allSettled([
-            apiClient.get('/api/rental/items'),
-            apiClient.get('/api/agora'),
-        ]);
-
-        if (rentalResult.status === 'fulfilled' && Array.isArray(rentalResult.value.data?.data)) {
-            setRentalItems(rentalResult.value.data.data);
-        }
-        if (agendaResult.status === 'fulfilled' && Array.isArray(agendaResult.value.data?.data)) {
-            setAgendas(agendaResult.value.data.data);
-        }
-    }, []);
+    const [paused, setPaused] = useState(() =>
+        Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    );
+    const start = useRef(null);
+    const step = (direction) => {
+        setSlide((current) => (current + direction + PHOTOS.length) % PHOTOS.length);
+    };
 
     useEffect(() => {
-        fetchNotices();
-        fetchLiveStatus();
-    }, [fetchNotices, fetchLiveStatus]);
-
-    const goToSlide = useCallback((index) => {
-        setSlide((index + SLIDER_IMAGES.length) % SLIDER_IMAGES.length);
-    }, []);
-
-    useEffect(() => {
-        if (isSliderPaused) return undefined;
+        if (paused) return undefined;
         const timer = setInterval(() => {
-            if (!document.hidden) setSlide((prev) => (prev + 1) % SLIDER_IMAGES.length);
+            if (!document.hidden) step(1);
         }, SLIDE_INTERVAL);
         return () => clearInterval(timer);
-    }, [isSliderPaused, slide]);
+    }, [paused, slide]);
 
-    // 워드마크 그라데이션이 포인터를 따라 천천히 움직인다
-    const handleHeroPointerMove = (event) => {
-        const hero = heroRef.current;
-        if (!hero || event.pointerType === 'touch') return;
-        const rect = hero.getBoundingClientRect();
-        const ratio = (event.clientX - rect.left) / rect.width;
-        hero.style.setProperty('--sheen', `${Math.round(ratio * 100)}%`);
+    const swipe = (event) => {
+        if (!start.current) return;
+        const dx = event.changedTouches[0].clientX - start.current.clientX;
+        const dy = event.changedTouches[0].clientY - start.current.clientY;
+        start.current = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
     };
 
-    const handleTouchStart = (event) => {
-        touchStartX.current = event.touches[0].clientX;
-    };
-
-    const handleTouchEnd = (event) => {
-        if (touchStartX.current === null) return;
-        const deltaX = event.changedTouches[0].clientX - touchStartX.current;
-        if (Math.abs(deltaX) > 40) goToSlide(slide + (deltaX < 0 ? 1 : -1));
-        touchStartX.current = null;
-    };
-
-    const handleNoticeClick = (id) => {
-        navigate(`/notice/${id}`);
-    };
-
-    const handleImageError = (e) => {
-        e.target.onerror = null;
-        e.target.src = NOTICE_FALLBACK_IMAGE;
-    };
-
-    const rentalSummary = useMemo(() => {
-        if (!rentalItems) return null;
-        const total = rentalItems.length;
-        const available = rentalItems.filter((item) => item.currentQuantity > 0).length;
-        return { total, available, percent: total ? Math.round((available / total) * 100) : 0 };
-    }, [rentalItems]);
-
-    const agendaSummary = useMemo(() => {
-        if (!agendas) return null;
-        const ongoing = agendas
-            .filter((agenda) => !agenda.approve)
-            .sort((a, b) => (b.apUserLikeCount || 0) - (a.apUserLikeCount || 0));
-        const top = ongoing[0] || null;
-        const likes = top?.apUserLikeCount;
-        return {
-            ongoingCount: ongoing.length,
-            top,
-            likes: typeof likes === 'number' ? likes : null,
-        };
-    }, [agendas]);
-
-    const latestNotice = notices[0] || null;
-
-    const renderHero = () => (
-        <section
-            className="home-hero"
-            ref={heroRef}
-            onPointerMove={handleHeroPointerMove}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-        >
-            {/* 화면 폭을 꽉 채우는 사진 */}
-            <div className="home-hero-photos" aria-hidden="true">
-                {SLIDER_IMAGES.map((image, index) => (
+    const ToggleIcon = paused ? Play : Pause;
+    return (
+        <div className="campus" role="group" aria-label="아주대학교 캠퍼스 사진">
+            <div
+                className="campus-frame"
+                onTouchStart={(event) => { start.current = event.touches[0]; }}
+                onTouchCancel={() => { start.current = null; }}
+                onTouchEnd={swipe}
+            >
+                {PHOTOS.map(([name, alt], index) => (
                     <img
-                        key={image}
-                        src={image}
-                        alt=""
-                        className={index === slide ? 'is-active' : ''}
+                        key={name}
+                        src={`/images/banner/web/${name}.jpg`}
+                        alt={alt}
+                        aria-hidden={index !== slide}
                         loading={index === 0 ? 'eager' : 'lazy'}
+                        className={index === slide ? 'is-active' : ''}
                     />
                 ))}
             </div>
+            <img className="campus-logo" src={AHOPE_LOGO} alt="아홉 로고" />
+            <div className="campus-controls">
+                <span className="campus-count" aria-live={paused ? 'polite' : 'off'}>
+                    <strong>{String(slide + 1).padStart(2, '0')}</strong>
+                    <span aria-hidden="true">/</span> {String(PHOTOS.length).padStart(2, '0')}
+                </span>
+                <button type="button" aria-label="이전 사진" onClick={() => step(-1)}>
+                    <ChevronLeft size={19} />
+                </button>
+                <button type="button" aria-label={paused ? '자동 재생' : '자동 재생 일시 정지'}
+                        onClick={() => setPaused((value) => !value)}>
+                    <ToggleIcon size={15} fill="currentColor" />
+                </button>
+                <button type="button" aria-label="다음 사진" onClick={() => step(1)}>
+                    <ChevronRight size={19} />
+                </button>
+            </div>
+        </div>
+    );
+};
 
-            <div className="home-hero-inner">
-                <div className="home-hero-copy">
-                    <p className="home-eyebrow">아주대학교 제45대 총학생회</p>
-                    <h1 className="home-wordmark" aria-label="AU:SUM">
-                        <span aria-hidden="true">AU</span>
-                        <span className="home-wordmark-colon" aria-hidden="true">:</span>
-                        <span aria-hidden="true">SUM</span>
-                    </h1>
-                    <p className="home-slogan">
-                        우리의 목소리를 더해,<br />
-                        찬란한 아주의 내일로
-                    </p>
-                    <div className="home-hero-actions">
-                        <Link to="/news/notice" className="ui-btn home-hero-btn is-solid">
-                            공지사항 보기
-                            <ArrowRight size={16} aria-hidden="true" />
-                        </Link>
-                        <Link to="/welfare/rental" className="ui-btn home-hero-btn">물품 대여하기</Link>
-                    </div>
-                </div>
-
-                <div
-                    className="home-slider-bar"
-                    role="group"
-                    aria-label="캠퍼스 사진 넘기기"
-                    onMouseEnter={() => setIsSliderPaused(true)}
-                    onMouseLeave={() => setIsSliderPaused(false)}
-                    onFocus={() => setIsSliderPaused(true)}
-                    onBlur={() => setIsSliderPaused(false)}
-                >
-                    <span className="home-slider-count">
-                        <strong>{String(slide + 1).padStart(2, '0')}</strong>
-                        <span> / {String(SLIDER_IMAGES.length).padStart(2, '0')}</span>
-                    </span>
-                    <div className="home-slider-progress" aria-hidden="true">
-                        <span
-                            key={`${slide}-${isSliderPaused}`}
-                            className={isSliderPaused ? 'is-paused' : ''}
-                            style={{ animationDuration: `${SLIDE_INTERVAL}ms` }}
-                        />
-                    </div>
-                    <button type="button" aria-label="이전 사진" onClick={() => goToSlide(slide - 1)}>
-                        <ChevronLeft size={18} aria-hidden="true" />
-                    </button>
-                    <button type="button" aria-label="다음 사진" onClick={() => goToSlide(slide + 1)}>
-                        <ChevronRight size={18} aria-hidden="true" />
-                    </button>
+const Hero = () => (
+    <section className="ahope-hero" aria-labelledby="ahope-title">
+        <div className="ahope-inner ahope-cover">
+            <div className="ahope-copy">
+                <p>아주대학교 제46대 총학생회 <strong>아홉</strong></p>
+                <h1 id="ahope-title" aria-label="A:HOPE">
+                    <span aria-hidden="true">A</span>
+                    <span className="ahope-colon" aria-hidden="true">:</span>
+                    <span aria-hidden="true">HOPE</span>
+                </h1>
+                <p className="ahope-slogan">희망찬 아주를 향한 우리의 도약</p>
+                <div className="ahope-actions">
+                    <Link to="/news/notice">공지사항 보기 <ArrowRight size={18} /></Link>
+                    <Link to="/welfare/rental"><Package size={18} /> 물품 대여하기</Link>
                 </div>
             </div>
-        </section>
-    );
+            <CampusPhotos />
+        </div>
+    </section>
+);
 
-    const renderLiveStatus = () => (
-        <section className="home-live" aria-label="지금 총학">
-            <div className="home-inner">
-                <div className="home-live-head">
-                    <span className="home-live-dot" aria-hidden="true"></span>
-                    지금 총학
-                </div>
+const getDateLabel = (date) => {
+    const time = new Date(date);
+    if (!date || Number.isNaN(time.getTime())) return '';
+    return time.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+};
 
-                <div className="home-live-grid">
-                    <Link
-                        to={latestNotice ? `/notice/${latestNotice.id}` : '/news/notice'}
-                        className="home-live-tile"
-                    >
-                        <span className="home-live-label">최근 공지</span>
-                        {latestNotice ? (
-                            <>
-                                <strong className="home-live-text">{latestNotice.title}</strong>
-                                <span className="home-live-sub">{latestNotice.date}</span>
-                            </>
-                        ) : (
-                            <strong className="home-live-text is-muted">
-                                {noticesLoaded ? '등록된 공지가 없습니다.' : '불러오는 중'}
-                            </strong>
-                        )}
-                        <ArrowUpRight className="home-live-arrow" size={18} aria-hidden="true" />
-                    </Link>
+const getNotices = (posts) => posts
+    .filter((post) => pickNoticeId(post) !== null)
+    .sort((a, b) => (Date.parse(b.npCreateTime) || 0) - (Date.parse(a.npCreateTime) || 0))
+    .slice(0, 4)
+    .map((post) => ({
+        id: pickNoticeId(post),
+        title: post.npTitle,
+        content: post.npContent,
+        image: post.imageUrls?.[0] || AHOPE_LOGO,
+        date: getDateLabel(post.npCreateTime),
+    }));
 
-                    <Link to="/welfare/rental" className="home-live-tile">
-                        <span className="home-live-label">대여 가능 물품</span>
-                        {rentalSummary ? (
-                            <>
-                                <strong className="home-live-number">
-                                    <CountUp value={rentalSummary.available} />
-                                    <small> / {rentalSummary.total}종</small>
-                                </strong>
-                                <div className="ui-meter" style={{ '--value': `${rentalSummary.percent}%` }}>
-                                    <span></span>
-                                </div>
-                            </>
-                        ) : (
-                            <strong className="home-live-text is-muted">돗자리, 테이블, 의자 등 대여 물품 확인하기</strong>
-                        )}
-                        <ArrowUpRight className="home-live-arrow" size={18} aria-hidden="true" />
-                    </Link>
+// 각 영역을 독립적으로 불러와 한 요청이 지연돼도 다른 영역은 먼저 표시한다.
+const useHomeList = (path) => {
+    const [items, setItems] = useState(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        const controller = new AbortController();
+        setFailed(false);
+        apiClient.get(path, { signal: controller.signal, timeout: 10000 })
+            .then(({ data }) => {
+                if (!Array.isArray(data?.data) || (path === '/api/notice' && data.code !== 1)) {
+                    setFailed(true);
+                    return;
+                }
+                setItems(data.data);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setFailed(true);
+            });
+        return () => controller.abort();
+    }, [path]);
+    return { items, failed };
+};
 
-                    {agendaSummary?.top ? (
-                        <Link to={`/communication/require/${agendaSummary.top.apostId}`} className="home-live-tile">
-                            <span className="home-live-label">100인 안건 상정제</span>
-                            <strong className="home-live-text">{agendaSummary.top.apTitle}</strong>
-                            {agendaSummary.likes !== null ? (
-                                <>
-                                    <span className="home-live-sub">
-                                        {agendaSummary.likes} / {AGENDA_GOAL}명 동의 · 진행 중 {agendaSummary.ongoingCount}건
-                                    </span>
-                                    <div
-                                        className="ui-meter"
-                                        style={{ '--value': `${Math.min(100, (agendaSummary.likes / AGENDA_GOAL) * 100)}%` }}
-                                    >
-                                        <span></span>
-                                    </div>
-                                </>
-                            ) : (
-                                <span className="home-live-sub">진행 중 {agendaSummary.ongoingCount}건</span>
-                            )}
-                            <ArrowUpRight className="home-live-arrow" size={18} aria-hidden="true" />
-                        </Link>
-                    ) : (
-                        // 진행 중인 안건이 없을 때는 빈 칸 대신 Q&A 안내를 보여준다
-                        <Link to="/communication/qna" className="home-live-tile">
-                            <span className="home-live-label">Q&amp;A</span>
-                            <strong className="home-live-text">궁금한 점을 남기면 총학생회가 답변합니다.</strong>
-                            <span className="home-live-sub">질문 남기러 가기</span>
-                            <ArrowUpRight className="home-live-arrow" size={18} aria-hidden="true" />
-                        </Link>
-                    )}
-                </div>
-            </div>
-        </section>
-    );
+const Meter = ({ value, total }) => (
+    <span className="ahope-meter" aria-hidden="true">
+        <span style={{ width: `${total ? Math.min(100, 100 * value / total) : 0}%` }} />
+    </span>
+);
 
-    const renderNoticeCard = (notice) => (
-        <article
-            className="notice-card"
-            key={notice.id}
-            role="link"
-            tabIndex={0}
-            onClick={() => handleNoticeClick(notice.id)}
-            onKeyDown={(event) => {
-                if (event.key === 'Enter') handleNoticeClick(notice.id);
-            }}
-        >
-            <div className="notice-card-media">
-                <img
-                    src={notice.image}
-                    alt=""
-                    className="notice-image"
-                    loading="lazy"
-                    onError={handleImageError}
-                />
-            </div>
-            <span className="notice-card-date">{notice.date}</span>
-            <h3>{notice.title}</h3>
-            <p>{notice.content}</p>
-        </article>
-    );
-
-    const renderNoticesSection = () => (
-        <section className="home-section home-inner">
-            <div className="home-section-head">
-                <div>
-                    <h2>공지사항</h2>
-                    <p>카드를 누르면 자세한 내용을 볼 수 있습니다.</p>
-                </div>
-                <Link to="/news/notice" className="home-more">
-                    전체 보기
-                    <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-            </div>
-
-            {!noticesLoaded ? (
-                <div className="notices-container" aria-hidden="true">
-                    {[0, 1, 2, 3].map((index) => (
-                        <div className="notice-card is-skeleton" key={index}>
-                            <div className="notice-card-media ui-skeleton"></div>
-                            <div className="ui-skeleton" style={{ height: 14, width: '40%' }}></div>
-                            <div className="ui-skeleton" style={{ height: 20, width: '90%' }}></div>
-                        </div>
-                    ))}
-                </div>
-            ) : notices.length > 0 ? (
-                <div className="notices-container">
-                    {notices.map(renderNoticeCard)}
-                </div>
-            ) : (
-                <p className="ui-empty">공지사항이 없습니다.</p>
-            )}
-        </section>
-    );
-
-    const renderQuickLinks = () => (
-        <section className="home-band">
-            <div className="home-inner">
-                <div className="home-section-head">
-                    <div>
-                        <h2>바로가기</h2>
-                    </div>
-                </div>
-                <div className="main-link-grid">
-                    {QUICK_LINKS.map(({ title, desc, path, icon: Icon }) => (
-                        <Link key={title} to={path} className="main-link-card">
-                            <span className="main-link-icon">
-                                <Icon size={20} strokeWidth={2} aria-hidden="true" />
-                            </span>
-                            <span className="main-link-body">
-                                <span className="main-link-title">{title}</span>
-                                <span className="main-link-desc">{desc}</span>
-                            </span>
-                            <ArrowRight className="main-link-arrow" size={18} aria-hidden="true" />
-                        </Link>
-                    ))}
-                </div>
-            </div>
-        </section>
-    );
+const LiveStatus = ({ latest, message }) => {
+    const rentals = useHomeList('/api/rental/items');
+    const { items: agendas } = useHomeList('/api/agora');
+    const available = rentals.items?.filter((item) => item.currentQuantity > 0).length;
+    const ongoing = agendas?.filter((item) => !item.approve)
+        .sort((a, b) => (b.apUserLikeCount || 0) - (a.apUserLikeCount || 0));
+    const top = ongoing?.[0];
+    const likes = top?.apUserLikeCount;
 
     return (
-        <div className="home">
-            {renderHero()}
-            {renderLiveStatus()}
-            {renderNoticesSection()}
-            {renderQuickLinks()}
+        <section className="ahope-now" aria-labelledby="ahope-now-title">
+            <div className="ahope-inner ahope-now-row">
+                <h2 id="ahope-now-title"><Radio size={24} /> 지금 총학</h2>
+                <Link to={latest ? `/notice/${latest.id}` : '/news/notice'}>
+                    <span>최근 공지 <ArrowUpRight size={17} /></span>
+                    <strong>{latest ? latest.title : message}</strong>
+                    <small>{latest?.date || '공지사항 전체 보기'}</small>
+                </Link>
+                <Link to="/welfare/rental">
+                    <span>대여 가능 물품 <ArrowUpRight size={17} /></span>
+                    {rentals.items?.length ? (
+                        <>
+                            <strong><CountUp value={available} />종 / 전체 {rentals.items.length}종</strong>
+                            <Meter value={available} total={rentals.items.length} />
+                        </>
+                    ) : (
+                        <>
+                            <strong>{rentals.items || rentals.failed ? '대여 물품 확인하기' : '불러오는 중'}</strong>
+                            <small>물품 대여 페이지</small>
+                        </>
+                    )}
+                </Link>
+                {top ? (
+                    <Link to={top.apostId != null ? `/communication/require/${top.apostId}` : '/communication/require'}>
+                        <span>100인 안건 상정제 <ArrowUpRight size={17} /></span>
+                        <strong>{top.apTitle}</strong>
+                        <small>
+                            {likes != null && `${likes} / ${AGENDA_GOAL}명 동의 · `}진행 중 {ongoing.length}건
+                        </small>
+                        {likes != null && <Meter value={likes} total={AGENDA_GOAL} />}
+                    </Link>
+                ) : (
+                    <Link to="/communication/qna">
+                        <span>Q&amp;A <ArrowUpRight size={17} /></span>
+                        <strong>총학생회에 질문하기</strong>
+                        <small>질문과 답변 보기</small>
+                    </Link>
+                )}
+            </div>
+        </section>
+    );
+};
+
+const Notices = ({ notices, message }) => (
+    <section className="ahope-inner ahope-section" aria-labelledby="ahope-notices">
+        <div className="ahope-heading">
+            <h2 id="ahope-notices">공지사항</h2>
+            <Link to="/news/notice">전체 보기 <ArrowRight size={17} /></Link>
         </div>
+        {notices.length ? (
+            <div className="ahope-notice-grid">
+                {notices.map(({ id, title, image, date, content }) => (
+                    <Link className="ahope-post" key={id} to={`/notice/${id}`}>
+                        <div className="ahope-thumbnail">
+                            <img
+                                src={image} alt="" loading="lazy"
+                                onError={(event) => {
+                                    const img = event.currentTarget;
+                                    if (img.getAttribute('src') !== AHOPE_LOGO) img.src = AHOPE_LOGO;
+                                }}
+                            />
+                        </div>
+                        <span>{date}</span>
+                        <h3>{title}</h3>
+                        <p>{content}</p>
+                    </Link>
+                ))}
+            </div>
+        ) : <p className="ahope-empty" role="status">{message}</p>}
+    </section>
+);
+
+const QuickLinks = () => (
+    <section className="ahope-links" aria-labelledby="ahope-quick">
+        <div className="ahope-inner ahope-section">
+            <div className="ahope-heading">
+                <h2 id="ahope-quick">바로가기</h2>
+            </div>
+            <div className="ahope-link-grid">
+                {QUICK_LINKS.map(({ title, desc, path, icon: Icon }) => (
+                    <Link key={path} to={path}>
+                        <Icon className="ahope-link-icon" size={24} />
+                        <span><strong>{title}</strong><small>{desc}</small></span>
+                        <ArrowUpRight size={20} />
+                    </Link>
+                ))}
+            </div>
+        </div>
+    </section>
+);
+
+const Main = () => {
+    const { items, failed } = useHomeList('/api/notice');
+    const notices = getNotices(items || []);
+    const message = failed ? '공지를 불러오지 못했습니다.' :
+        items ? '등록된 공지가 없습니다.' : '공지를 불러오는 중입니다.';
+
+    return (
+        <main className="ahope">
+            <Hero />
+            <LiveStatus latest={notices[0]} message={message} />
+            <Notices notices={notices} message={message} />
+            <QuickLinks />
+        </main>
     );
 };
 

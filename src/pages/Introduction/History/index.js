@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import "./style.css";
 
 const councilList = [
+    { year: "2027", title: "2027년 제46대 총학생회 아홉 A:HOPE", leaders: "정명훈, 오윤석", path: "/introduction/about" },
     { year: "2026", title: "2026년 제45대 총학생회 'AU:SUM' ", leaders: "송재원(산공), 송은기(경영)" },
     { year: "2025", title: "2025년 제44대 총학생회 '아침'", leaders: "이재건(건축), 송재원(산공)" },
     { year: "2024", title: "2024년 제43대 총학생회 '아우름'", leaders: "이홍서(경제), 이원재(산공)" },
@@ -18,16 +19,12 @@ const councilList = [
 const History = () => {
     const navigate = useNavigate();
 
-    const handleRowClick = (year) => {
-        navigate(`/introduction/history/${year}`);
-    };
-
-    const renderItem = ({ year, title, leaders }, index) => (
+    const renderItem = ({ year, title, leaders, path }, index) => (
         <li key={year} className={`history-row ${index === 0 ? 'is-current' : ''}`}>
             <button
                 type="button"
                 className="history-item"
-                onClick={() => handleRowClick(year)}
+                onClick={() => navigate(path || `/introduction/history/${year}`)}
             >
                 <span className="history-item__year">{year}</span>
                 <span className="history-item__title">{title.trim()}</span>
